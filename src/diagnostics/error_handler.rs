@@ -1,12 +1,16 @@
 use codespan_reporting::{
-    diagnostic::{Diagnostic, Label},
+    diagnostic::{self, Diagnostic, Label},
     term::{
         emit,
         termcolor::{self, StandardStream},
     },
+    files::Files,
 };
 
-use crate::diagnostics::diagnostics::Diagnostic as DiagnosticP;
+use crate::diagnostics::diagnostics::{
+    Diagnostic as DiagnosticP,
+    Label as LabelP
+};
 use crate::{
     config::Config,
     errors::PipelineFailure,
@@ -16,6 +20,8 @@ use crate::{
     ppa::errors::TypecheckError,
     types::{parsed::Symbol, Identifier},
 };
+
+use serde_json;
 
 impl PipelineFailure {
     pub fn render(&self, config: &Config, file_db: &FileDb) {
@@ -54,11 +60,18 @@ impl PipelineFailure {
                     let span_start = file.tokens[err.token_end - 1].span.0;
                     let span_end = file.tokens[err.token_end].span.1;
 
-                    JsonError {
+                    DiagnosticP {
                         message: err.message(),
-                        start: span_start,
-                        end: span_end,
-                        file_id: *file_id,
+                        code: "TC030".into(), // TODO
+                        labels: vec![
+                            LabelP::new(
+                                file_db,
+                                *file_id,
+                                (span_start, span_end),
+                                err.message(), // Same message twice?
+                                true,
+                            ),
+                        ],
                     }
                 })
                 .collect(),
@@ -68,13 +81,17 @@ impl PipelineFailure {
                     let file_id = err.file_id;
                     let _file = file_db.get(file_id);
 
-                    #[allow(unreachable_code)]
-                    JsonError {
-                        message: todo!(), /* err.message() */
-                        start: todo!(),
-                        end: todo!(),
-                        file_id,
-                    }
+                    let diag = err.to_diagnostic();
+                    println!("Diagnostic: {}", serde_json::to_string(&diag).unwrap());
+
+                    // #[allow(unreachable_code)]
+                    // JsonError {
+                    //     message: "".to_string(), // todo!(), /* err.message() */
+                    //     start: 0, // todo!(),
+                    //     end: 0, //todo!(),
+                    //     file_id,
+                    // }
+                    diag
                 })
                 .collect(),
         };

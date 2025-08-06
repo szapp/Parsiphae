@@ -1,8 +1,10 @@
 use serde::Serialize;
 
+use crate::diagnostics::diagnostics::Diagnostic;
+
 #[derive(Serialize)]
 pub struct ParsiphaeJson {
-    pub errors: Vec<JsonError>,
+    pub errors: Vec<Diagnostic>,
     pub warnings: Vec<JsonWarning>,
 }
 
